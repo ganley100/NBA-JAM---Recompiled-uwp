@@ -38,23 +38,29 @@ NBAJamRecomp.cer                 (self-signed certificate; optional on Xbox)
 
 ## 3. Copy your ROMs
 
-Start each app once so that its folders get created. Then, in the Device Portal:
+Start one of the apps once. It creates this folder, which **both** apps read:
 
-**File explorer > LocalAppData > NBAJamRecomp.NBAJam_... > LocalState > roms**
+**`D:\DevelopmentFiles\NBAJamRecomp\roms`**
 
-Upload the files there with the **Upload** button. Use the T.E. app's folder
-(`NBAJamRecomp.NBAJamTE_...`) for the T.E. files.
+You can reach it two ways:
+
+* **Device Portal:** File explorer > **DevelopmentFiles** > NBAJamRecomp > roms, then **Upload**.
+* **From a PC on the same network:** open `\\<console IP>\DevelopmentFiles` in File Explorer. Dev
+  Home shows the user name and password under *Remote Access* / *Manage Xbox network credentials*.
 
 | App | Files it accepts |
 |---|---|
 | NBA JAM | MAME romset `nbajam.zip` |
 | NBA JAM T.E. | MAME romset `nbajamte.zip` |
 
-Files are found by CRC32, so the file names don't matter. ZIP files work as they are. You can also
-put a game you built from source (`tools/build_roms.sh`) in `LocalState\data\<game id>\`.
+Files are found by CRC32, so the file names don't matter. ZIP files work as they are, and so do
+subfolders.
 
-The same `LocalState` folder holds `nbajam_recomp.ini` (settings), `saves/` (NVRAM, high scores),
-`screenshots/` and `nbajam_recomp.log`.
+If the app can't reach DevelopmentFiles, its screen shows the fallback folder instead:
+*File explorer > LocalAppData > NBAJamRecomp.NBAJam_... > LocalState > roms*, one per app.
+That `LocalState` folder also holds `nbajam_recomp.ini` (settings), `saves/` (NVRAM, high
+scores), `screenshots/` and `nbajam_recomp.log`. The log has a line saying whether the
+DevelopmentFiles folder could be opened.
 
 ## Controls (Xbox controller)
 

@@ -100,6 +100,7 @@ rom_pool &game_catalog::pool()
 	if (!m_pool_scanned)
 	{
 		m_pool.add_tree(path_join(m_base, "roms"));
+		for (const auto &d : m_extra_dirs) m_pool.add_tree(d);
 		m_pool_scanned = true;
 	}
 	return m_pool;

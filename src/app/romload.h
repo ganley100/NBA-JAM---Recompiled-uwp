@@ -10,6 +10,7 @@ uint32_t crc32_of(const uint8_t *d, size_t n);
 bool read_whole_file(const std::string &path, std::vector<uint8_t> &out);
 bool write_whole_file(const std::string &path, const std::vector<uint8_t> &data);
 bool file_exists(const std::string &path);
+bool make_dirs(const std::string &dir);          // creates the folder and its parents; true if it exists
 std::string path_join(const std::string &a, const std::string &b);
 
 // A pool of candidate ROM files gathered from several folders and zips.

@@ -14,6 +14,9 @@
 // Xbox One (Dev Mode) / Windows UWP build: SDL defines __WINRT__ for WINAPI_FAMILY_APP
 #if defined(__WINRT__)
 #define NBAJAM_UWP 1
+// ROM folder shared by the Xbox apps, in the console's Dev Mode "DevelopmentFiles" share
+// (Device Portal > File explorer > DevelopmentFiles, or \\<console IP>\DevelopmentFiles on the network)
+static const char *const kDevRomDir = "D:\\DevelopmentFiles\\NBAJamRecomp\\roms";
 #endif
 
 #include <algorithm>
@@ -297,6 +300,7 @@ private:
 	std::string m_edit;
 	bool m_net_game = false;           // current game runs under netplay
 	std::vector<std::string> m_local_ips;
+	bool m_devroms_ok = false;         // Xbox: D:\DevelopmentFiles ROM folder is reachable
 };
 
 void app::refresh_availability()
@@ -750,9 +754,18 @@ void app::menu_frame()
 		int y = y0 + ng * 25 + 50;
 		cv.blend(8, y - 3, cv.w - 16, 92, 0xff000000, 150);
 		y = cv.text_wrap(12, y, m_why[0], 0xffffc040);
-		y = cv.text_wrap(12, y + 2, tr("Carpeta: ", "Folder: ") + path_join(m_base, "roms"), 0xffa0e0ff);
-		cv.text_wrap(12, y + 2, tr("Xbox: Device Portal > Explorador de archivos > LocalAppData > este juego > LocalState > roms",
-		                           "Xbox: Device Portal > File explorer > LocalAppData > this game > LocalState > roms"), 0xffb0b0b0);
+		if (m_devroms_ok)
+		{
+			y = cv.text_wrap(12, y + 2, tr("Carpeta: ", "Folder: ") + std::string(kDevRomDir), 0xffa0e0ff);
+			cv.text_wrap(12, y + 2, tr("Device Portal > Explorador de archivos > DevelopmentFiles > NBAJamRecomp > roms",
+			                           "Device Portal > File explorer > DevelopmentFiles > NBAJamRecomp > roms"), 0xffb0b0b0);
+		}
+		else
+		{
+			y = cv.text_wrap(12, y + 2, tr("Carpeta: ", "Folder: ") + path_join(m_base, "roms"), 0xffa0e0ff);
+			cv.text_wrap(12, y + 2, tr("Device Portal > Explorador de archivos > LocalAppData > este juego > LocalState > roms",
+			                           "Device Portal > File explorer > LocalAppData > this game > LocalState > roms"), 0xffb0b0b0);
+		}
 	}
 #endif
 	cv.text(8, cv.h - 21, tr("Enter/A: jugar   N/Y: juego en red", "Enter/A: play   N/Y: online game"), 0xffb0b0b0);
@@ -1042,10 +1055,17 @@ int app::run()
 	if (const char *lf = SDL_WinRTGetFSPathUTF8(SDL_WINRT_PATH_LOCAL_FOLDER)) m_base = lf;
 	else m_base = ".";
 	{
-		std::string t = "Copy your own ROM files (MAME romset ZIP or the source repository ZIP) into this folder,\r\n"
-		                "then start the game again.\r\nGame: " + std::string(kAppTitle) + "\r\n";
-		std::string readme = path_join(path_join(m_base, "roms"), "PUT_YOUR_ROMS_HERE.txt");
-		if (!file_exists(readme)) write_whole_file(readme, std::vector<u8>(t.begin(), t.end()));
+		std::string t = "Copy your own ROM files (MAME romsets nbajam.zip / nbajamte.zip) into this folder,\r\n"
+		                "then start the game again. Both NBA JAM apps read this folder.\r\n";
+		std::vector<u8> txt(t.begin(), t.end());
+		// D:\DevelopmentFiles\NBAJamRecomp\roms (needs broadFileSystemAccess), else LocalState\roms
+		m_devroms_ok = make_dirs(kDevRomDir);
+		std::fprintf(stderr, "DevelopmentFiles ROM folder %s: %s\n", kDevRomDir, m_devroms_ok ? "ok" : "not accessible");
+		for (const std::string d : { std::string(kDevRomDir), path_join(m_base, "roms") })
+		{
+			std::string readme = path_join(d, "PUT_YOUR_ROMS_HERE.txt");
+			if (!file_exists(readme)) write_whole_file(readme, txt);
+		}
 	}
 #else
 	char *bp = SDL_GetBasePath();
@@ -1066,6 +1086,9 @@ int app::run()
 	}
 	else g_lang_en = m_cfg.lang == 1;
 	m_cat = std::make_unique<game_catalog>(m_base);
+#ifdef NBAJAM_UWP
+	m_cat->add_rom_dir(kDevRomDir);
+#endif
 
 	open_window();
 	SDL_StopTextInput();

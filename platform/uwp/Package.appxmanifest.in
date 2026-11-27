@@ -4,7 +4,8 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-  IgnorableNamespaces="uap mp">
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap mp rescap">
 
   <Identity Name="@APP_PACKAGE_NAME@" Publisher="@NBAJAM_PUBLISHER@" Version="@NBAJAM_APP_VERSION@" ProcessorArchitecture="x64" />
   <mp:PhoneIdentity PhoneProductId="@APP_PHONE_ID@" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
@@ -41,5 +42,7 @@
     <!-- netplay (UDP lockstep) over the internet and the local network -->
     <Capability Name="internetClientServer" />
     <Capability Name="privateNetworkClientServer" />
+    <!-- ROMs in D:\DevelopmentFiles\NBAJamRecomp\roms (outside the app's own folders) -->
+    <rescap:Capability Name="broadFileSystemAccess" />
   </Capabilities>
 </Package>

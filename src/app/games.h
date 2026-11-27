@@ -33,8 +33,11 @@ public:
 	bool uses_data_dir(const game_info &g) const;        // data/<id>/ holds an own build
 	void rescan() { m_pool = rom_pool(); m_pool_scanned = false; }
 	std::string base() const { return m_base; }
+	// more folders to search for ROMs, besides <base>/roms (e.g. D:\DevelopmentFiles\... on Xbox)
+	void add_rom_dir(const std::string &dir) { m_extra_dirs.push_back(dir); rescan(); }
 private:
 	std::string m_base;
+	std::vector<std::string> m_extra_dirs;
 	rom_pool m_pool;
 	bool m_pool_scanned = false;
 	rom_pool &pool();
