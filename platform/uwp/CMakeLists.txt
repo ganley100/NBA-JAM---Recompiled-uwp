@@ -16,8 +16,7 @@ endif()
 set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 set(NBAJAM_APP_VERSION "1.0.0.0" CACHE STRING "Package version (a.b.c.0)")
 set(NBAJAM_PUBLISHER "CN=NBAJamRecomp" CACHE STRING "Package publisher (must match the signing certificate subject)")
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# C++20 only on our own targets: SDL's WinRT sources are C++/CX (/ZW), which rejects /std:c++20
 
 # ---------------- SDL2 (static, WinRT backend: Direct3D 11, WASAPI, Windows.Gaming.Input) --------
 include(FetchContent)
@@ -41,6 +40,7 @@ set(CORE_SRC
   ${ROOT}/src/board/midway_video.cpp ${ROOT}/src/board/williams_adpcm.cpp ${ROOT}/src/board/tunit.cpp
   ${ROOT}/src/board/dcs.cpp ${ROOT}/src/board/wunit.cpp)
 add_library(nbacore STATIC ${CORE_SRC} ${ROOT}/src/third_party/miniz/miniz.c)
+target_compile_features(nbacore PUBLIC cxx_std_20)
 target_include_directories(nbacore PUBLIC ${ROOT}/src/emu ${ROOT}/src/mame ${ROOT}/src/board ${ROOT}/src/third_party/miniz)
 target_compile_definitions(nbacore PUBLIC _CRT_SECURE_NO_WARNINGS NOMINMAX _USE_MATH_DEFINES)
 target_compile_options(nbacore PUBLIC $<$<COMPILE_LANGUAGE:CXX>:/bigobj /utf-8 /Zc:__cplusplus /EHsc> /wd4244 /wd4267 /wd4146 /wd4018 /wd4805 /wd4800)
