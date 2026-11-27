@@ -1,0 +1,66 @@
+# Builds the Xbox One (Dev Mode) / Windows UWP apps: NBA JAM and NBA JAM T.E. as two separate,
+# signed .appx packages (x64), each with its VCLibs dependency. Download them from the run's
+# artifacts and install them with the Xbox Device Portal (see platform/uwp/README.md).
+name: Xbox UWP
+
+on:
+  push:
+    paths: ['src/**', 'platform/uwp/**', '.github/workflows/xbox-uwp.yml']
+  workflow_dispatch:
+
+jobs:
+  uwp:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Signing certificate (self-signed, publisher CN=NBAJamRecomp)
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=NBAJamRecomp" -KeyUsage DigitalSignature `
+            -FriendlyName "NBA JAM Recomp sideload" -CertStoreLocation "Cert:\CurrentUser\My" `
+            -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          New-Item -ItemType Directory -Force out | Out-Null
+          Export-Certificate -Cert $cert -FilePath out\NBAJamRecomp.cer | Out-Null
+          "THUMB=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -S platform/uwp -B build/uwp -G "Visual Studio 17 2022" -A x64
+          -DCMAKE_SYSTEM_NAME=WindowsStore -DCMAKE_SYSTEM_VERSION=10.0
+          -DNBAJAM_APP_VERSION=1.0.${{ github.run_number }}.0
+
+      - name: Build and package
+        shell: pwsh
+        run: >
+          cmake --build build/uwp --config Release --
+          /m /p:AppxPackageSigningEnabled=true /p:PackageCertificateThumbprint=$env:THUMB
+          /p:GenerateAppxPackageOnBuild=true /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly
+
+      - name: Collect packages
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse build/uwp/AppPackages | Select-Object FullName | Format-Table -AutoSize | Out-String -Width 400
+          foreach ($t in @("NBAJam", "NBAJamTE")) {
+            $dst = "out/$t-Xbox-UWP"
+            New-Item -ItemType Directory -Force "$dst/Dependencies" | Out-Null
+            $pkg = Get-ChildItem -Recurse "build/uwp/AppPackages/$t" -Include *.appx, *.msix |
+                   Where-Object { $_.FullName -notmatch 'Dependencies' } | Select-Object -First 1
+            if (-not $pkg) { throw "no package for $t" }
+            Copy-Item $pkg.FullName "$dst/$t.appx"
+            Get-ChildItem -Recurse "build/uwp/AppPackages/$t" -Include *.appx, *.msix |
+              Where-Object { $_.FullName -match 'Dependencies\\x64' } | Copy-Item -Destination "$dst/Dependencies"
+            Copy-Item out/NBAJamRecomp.cer $dst
+            Copy-Item platform/uwp/README.md "$dst/README.md"
+          }
+          Get-ChildItem -Recurse out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NBAJam-Xbox-UWP
+          path: out/NBAJam-Xbox-UWP
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NBAJamTE-Xbox-UWP
+          path: out/NBAJamTE-Xbox-UWP

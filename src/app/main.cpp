@@ -11,6 +11,11 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 
+// Xbox One (Dev Mode) / Windows UWP build: SDL defines __WINRT__ for WINAPI_FAMILY_APP
+#if defined(__WINRT__)
+#define NBAJAM_UWP 1
+#endif
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -212,6 +217,15 @@ static const char *shader_name(int i)
 	return g_lang_en ? en[i] : es[i];
 }
 
+#ifdef NBAJAM_SINGLE_GAME
+#ifndef NBAJAM_APP_TITLE
+#define NBAJAM_APP_TITLE "NBA JAM Recomp"
+#endif
+static const char *const kAppTitle = NBAJAM_APP_TITLE;
+#else
+static const char *const kAppTitle = "NBA JAM Recomp";
+#endif
+
 // version = build date (YYYY.MM.DD), taken from the compiler
 static std::string app_version()
 {
@@ -300,13 +314,18 @@ void app::refresh_availability()
 void app::open_window()
 {
 	int w = 400 * m_cfg.scale, h = 300 * m_cfg.scale;
+#ifdef NBAJAM_UWP
+	// Xbox / UWP: always full screen, no desktop OpenGL (SDL's Direct3D 11 renderer is used)
+	m_cfg.fullscreen = true;
+	m_cfg.use_opengl = false;
+#endif
 	Uint32 fs = m_cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
 	if (m_cfg.use_opengl)
 	{
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-		m_win = SDL_CreateWindow("NBA JAM Recomp", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h,
+		m_win = SDL_CreateWindow(kAppTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h,
 			SDL_WINDOW_RESIZABLE | SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI | fs);
 		std::string err;
 		if (m_win && m_gl.init(m_win, err)) return;
@@ -315,7 +334,11 @@ void app::open_window()
 		message(tr("OpenGL no disponible: sin shaders (", "OpenGL not available: no shaders (") + err.substr(0, 60) + ")", 8000);
 		SDL_Log("OpenGL: %s", err.c_str());
 	}
-	m_win = SDL_CreateWindow("NBA JAM Recomp", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, SDL_WINDOW_RESIZABLE | fs);
+	m_win = SDL_CreateWindow(kAppTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, SDL_WINDOW_RESIZABLE | fs);
+#ifdef NBAJAM_UWP
+	m_ren = SDL_CreateRenderer(m_win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+	if (!m_ren)
+#endif
 	m_ren = SDL_CreateRenderer(m_win, -1, SDL_RENDERER_ACCELERATED);
 	if (!m_ren) m_ren = SDL_CreateRenderer(m_win, -1, SDL_RENDERER_SOFTWARE);
 }
@@ -500,12 +523,12 @@ bool app::start_game(int index, bool net_client)
 {
 	const game_info &g = game_list()[size_t(index)];
 	std::string err;
-	SDL_SetWindowTitle(m_win, (std::string(tr("NBA JAM Recomp - cargando ", "NBA JAM Recomp - loading ")) + g.title + "...").c_str());
+	SDL_SetWindowTitle(m_win, (std::string(kAppTitle) + tr(" - cargando ", " - loading ") + g.title + "...").c_str());
 	m_mach = m_cat->create(g, err);
 	if (!m_mach)
 	{
 		message("Error: " + err, 5000);
-		SDL_SetWindowTitle(m_win, "NBA JAM Recomp");
+		SDL_SetWindowTitle(m_win, kAppTitle);
 		return false;
 	}
 	if (!net_client)
@@ -519,7 +542,7 @@ bool app::start_game(int index, bool net_client)
 	m_paused = false;
 	m_test = false;
 	m_screen = screen::game;
-	SDL_SetWindowTitle(m_win, (std::string("NBA JAM Recomp - ") + g.title + (m_net_game ? tr("   [EN RED]", "   [ONLINE]") : tr("   [Esc: menu  F1: ayuda]", "   [Esc: menu  F1: help]"))).c_str());
+	SDL_SetWindowTitle(m_win, (std::string(kAppTitle) + " - " + g.title + (m_net_game ? tr("   [EN RED]", "   [ONLINE]") : tr("   [Esc: menu  F1: ayuda]", "   [Esc: menu  F1: help]"))).c_str());
 	SDL_ClearQueuedAudio(m_audio);
 	if (!m_net_game) message(tr("Pulsa F1 para ver los controles", "Press F1 to see the controls"), 3000);
 	return true;
@@ -542,7 +565,7 @@ void app::stop_game()
 	}
 	m_screen = screen::menu;
 	SDL_ClearQueuedAudio(m_audio);
-	SDL_SetWindowTitle(m_win, "NBA JAM Recomp");
+	SDL_SetWindowTitle(m_win, kAppTitle);
 }
 
 void app::draw_overlay(canvas &cv)
@@ -685,7 +708,11 @@ void app::menu_frame()
 	draw_background(cv);
 	cv.text(cv.w / 2 - cv.text_w("NBA JAM", 4) / 2, 8, "NBA JAM", 0xffff8020, 4);
 	cv.text(cv.w / 2 - cv.text_w("RECOMP", 2) / 2, 42, "RECOMP", 0xffffffff, 2);
+#ifdef NBAJAM_SINGLE_GAME
+	std::string pick = tr("Pulsa A para jugar", "Press A to play");
+#else
 	std::string pick = tr("Elige un juego", "Choose a game");
+#endif
 	cv.text(cv.w / 2 - cv.text_w(pick) / 2, 61, pick, 0xffc0c0c0);
 
 	int y0 = 76;
@@ -716,6 +743,18 @@ void app::menu_frame()
 		if (sel) cv.blend(12, y - 3, cv.w - 24, 14, 0xffffa020, 90);
 		cv.text(20, y, tr("Salir", "Quit"), sel ? 0xffffffff : 0xffc8d8ff);
 	}
+#ifdef NBAJAM_UWP
+	if (ng > 0 && !m_avail[0])
+	{
+		// where the ROMs go on the Xbox (Device Portal > File explorer > LocalAppData > <app> > LocalState > roms)
+		int y = y0 + ng * 25 + 50;
+		cv.blend(8, y - 3, cv.w - 16, 92, 0xff000000, 150);
+		y = cv.text_wrap(12, y, m_why[0], 0xffffc040);
+		y = cv.text_wrap(12, y + 2, tr("Carpeta: ", "Folder: ") + path_join(m_base, "roms"), 0xffa0e0ff);
+		cv.text_wrap(12, y + 2, tr("Xbox: Device Portal > Explorador de archivos > LocalAppData > este juego > LocalState > roms",
+		                           "Xbox: Device Portal > File explorer > LocalAppData > this game > LocalState > roms"), 0xffb0b0b0);
+	}
+#endif
 	cv.text(8, cv.h - 21, tr("Enter/A: jugar   N/Y: juego en red", "Enter/A: play   N/Y: online game"), 0xffb0b0b0);
 	cv.text(8, cv.h - 11, tr("Esc: salir  F4: video  F11: pant. completa", "Esc: quit  F4: video  F11: fullscreen"), 0xffb0b0b0);
 	if (!m_message.empty() && SDL_GetTicks() < m_message_until) menu_message(cv, m_message);
@@ -983,19 +1022,36 @@ bool app::game_frame()
 int app::run()
 {
 	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#ifdef NBAJAM_UWP
+	// Xbox: B is the system "back" button; tell the system the app handles it (pass / menu back)
+	SDL_SetHint(SDL_HINT_WINRT_HANDLE_BACK_BUTTON, "1");
+#endif
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0)
 	{
 		std::fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "NBA JAM Recomp", SDL_GetError(), nullptr);
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, kAppTitle, SDL_GetError(), nullptr);
 		return 1;
 	}
 	// no sound is not fatal (e.g. a system without a supported audio server)
 	if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) std::fprintf(stderr, "audio: %s\n", SDL_GetError());
 	std::fprintf(stderr, "NBA JAM Recomp %s - video: %s, audio: %s\n", app_version().c_str(), SDL_GetCurrentVideoDriver(),
 	             SDL_GetCurrentAudioDriver() ? SDL_GetCurrentAudioDriver() : "none");
+#ifdef NBAJAM_UWP
+	// the package's install folder is read-only: config, roms/, saves/ and screenshots/ live in the
+	// app's LocalState folder (reachable from the Xbox Device Portal file explorer)
+	if (const char *lf = SDL_WinRTGetFSPathUTF8(SDL_WINRT_PATH_LOCAL_FOLDER)) m_base = lf;
+	else m_base = ".";
+	{
+		std::string t = "Copy your own ROM files (MAME romset ZIP or the source repository ZIP) into this folder,\r\n"
+		                "then start the game again.\r\nGame: " + std::string(kAppTitle) + "\r\n";
+		std::string readme = path_join(path_join(m_base, "roms"), "PUT_YOUR_ROMS_HERE.txt");
+		if (!file_exists(readme)) write_whole_file(readme, std::vector<u8>(t.begin(), t.end()));
+	}
+#else
 	char *bp = SDL_GetBasePath();
 	m_base = bp ? bp : ".";
 	SDL_free(bp);
+#endif
 	m_cfgpath = path_join(m_base, "nbajam_recomp.ini");
 	load_config(m_cfgpath, m_cfg);
 	if (m_cfg.lang < 0)
@@ -1025,6 +1081,10 @@ int app::run()
 	refresh_availability();
 	// start on the first available game
 	for (size_t i = 0; i < m_avail.size(); i++) if (m_avail[i]) { m_sel = int(i); break; }
+#ifdef NBAJAM_SINGLE_GAME
+	// one-game app: straight into the game when its ROMs are there
+	if (!m_avail.empty() && m_avail[0]) start_game(0);
+#endif
 
 	using clock = std::chrono::steady_clock;
 	auto next = clock::now();
@@ -1071,10 +1131,16 @@ int app::run()
 	return 0;
 }
 
-int main(int, char **)
+extern "C" int nbajam_main(int, char **)
 {
 	SDL_SetMainReady();
-#ifndef _WIN32
+#ifdef NBAJAM_UWP
+	if (const char *lf = SDL_WinRTGetFSPathUTF8(SDL_WINRT_PATH_LOCAL_FOLDER))
+	{
+		std::string log = std::string(lf) + "\\nbajam_recomp.log";
+		if (std::freopen(log.c_str(), "w", stderr)) std::setvbuf(stderr, nullptr, _IONBF, 0);
+	}
+#elif !defined(_WIN32)
 	// started from a file manager or Steam: keep the messages in a log next to the program
 	if (!isatty(2))
 		if (char *bp = SDL_GetBasePath())
@@ -1091,7 +1157,12 @@ int main(int, char **)
 	}
 	catch (const std::exception &e)
 	{
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "NBA JAM Recomp", e.what(), nullptr);
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, kAppTitle, e.what(), nullptr);
 		return 1;
 	}
 }
+
+#ifndef NBAJAM_UWP
+// the UWP build starts through SDL_WinRTRunApp (src/app/uwp_main.cpp)
+int main(int argc, char **argv) { return nbajam_main(argc, argv); }
+#endif

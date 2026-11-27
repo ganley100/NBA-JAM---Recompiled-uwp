@@ -27,6 +27,9 @@
 #include <vector>
 #include <ostream>
 #include <sstream>
+#if defined(_MSC_VER)
+#include <intrin.h>
+#endif
 
 // --------------------------------------------------------------------------
 // basic types
@@ -96,9 +99,14 @@ public:
 
 inline s64 mul_32x32(s32 a, s32 b) { return s64(a) * s64(b); }
 inline u64 mulu_32x32(u32 a, u32 b) { return u64(a) * u64(b); }
+#if defined(_MSC_VER) && !defined(__clang__)
+inline u8 count_leading_zeros_32(u32 v) { unsigned long i; return _BitScanReverse(&i, v) ? u8(31 - i) : 32; }
+inline unsigned population_count_32(u32 v) { v = v - ((v >> 1) & 0x55555555); v = (v & 0x33333333) + ((v >> 2) & 0x33333333); return (((v + (v >> 4)) & 0x0f0f0f0f) * 0x01010101) >> 24; }
+#else
 inline u8 count_leading_zeros_32(u32 v) { return v ? u8(__builtin_clz(v)) : 32; }
-inline u8 count_leading_ones_32(u32 v) { return count_leading_zeros_32(~v); }
 inline unsigned population_count_32(u32 v) { return __builtin_popcount(v); }
+#endif
+inline u8 count_leading_ones_32(u32 v) { return count_leading_zeros_32(~v); }
 
 #define ACCESSING_BITS_0_7      ((mem_mask & 0x000000ffU) != 0)
 #define ACCESSING_BITS_8_15     ((mem_mask & 0x0000ff00U) != 0)

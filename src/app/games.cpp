@@ -17,7 +17,18 @@ const std::vector<game_info> &game_list()
 		{ "nbahangt", "NBA Hangtime",                 "1996 - ver L1.3 o L1.1 (romset MAME)",         "1996 - ver L1.3 or L1.1 (MAME romset)",        "Wolf Unit", false },
 		{ "nbamht",   "NBA Maximum Hangtime",         "1996 - ver 1.3 (fuente = ROM) o 1.03",         "1996 - ver 1.3 (source = ROM) or 1.03",        "Wolf Unit", true },
 	};
+#ifdef NBAJAM_SINGLE_GAME
+	// one-game build (the Xbox / UWP apps): only that entry of the catalogue
+	static const std::vector<game_info> one = [] {
+		std::vector<game_info> v;
+		for (const auto &g : list)
+			if (std::strcmp(g.id, NBAJAM_SINGLE_GAME) == 0) v.push_back(g);
+		return v;
+	}();
+	return one;
+#else
 	return list;
+#endif
 }
 
 // ---------------------------------------------------------------------------
