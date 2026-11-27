@@ -42,7 +42,7 @@ set(CORE_SRC
 add_library(nbacore STATIC ${CORE_SRC} ${ROOT}/src/third_party/miniz/miniz.c)
 target_compile_features(nbacore PUBLIC cxx_std_20)
 target_include_directories(nbacore PUBLIC ${ROOT}/src/emu ${ROOT}/src/mame ${ROOT}/src/board ${ROOT}/src/third_party/miniz)
-target_compile_definitions(nbacore PUBLIC _CRT_SECURE_NO_WARNINGS NOMINMAX _USE_MATH_DEFINES)
+target_compile_definitions(nbacore PUBLIC _CRT_SECURE_NO_WARNINGS NOMINMAX)
 target_compile_options(nbacore PUBLIC $<$<COMPILE_LANGUAGE:CXX>:/bigobj /utf-8 /Zc:__cplusplus /EHsc> /wd4244 /wd4267 /wd4146 /wd4018 /wd4805 /wd4800)
 
 # entry point, compiled as C++/CX (/ZW, which does not support C++20)
@@ -52,13 +52,14 @@ target_compile_options(uwpmain PRIVATE /ZW /EHsc)
 target_link_libraries(uwpmain PRIVATE SDL2::SDL2-static)
 
 # ---------------- one app package per game ----------------
-# nbajam_uwp_app(<target> <game id> <display name> <package name> <tile colour>)
-function(nbajam_uwp_app TGT GAME_ID DISPLAY PKG_NAME BGCOLOR)
+# nbajam_uwp_app(<target> <game id> <display name> <package name> <tile colour> <fixed product GUID>)
+function(nbajam_uwp_app TGT GAME_ID DISPLAY PKG_NAME BGCOLOR PHONE_ID)
   set(ASSET_DIR ${CMAKE_CURRENT_SOURCE_DIR}/assets/${GAME_ID})
   set(GEN_DIR ${CMAKE_CURRENT_BINARY_DIR}/${TGT})
   set(APP_DISPLAY_NAME "${DISPLAY}")
   set(APP_PACKAGE_NAME "${PKG_NAME}")
   set(APP_BGCOLOR "${BGCOLOR}")
+  set(APP_PHONE_ID "${PHONE_ID}")
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/Package.appxmanifest.in ${GEN_DIR}/Package.appxmanifest @ONLY)
 
   set(ASSETS
@@ -82,5 +83,5 @@ function(nbajam_uwp_app TGT GAME_ID DISPLAY PKG_NAME BGCOLOR)
     VS_GLOBAL_AppxPackageDir ${CMAKE_BINARY_DIR}/AppPackages/${TGT}/)
 endfunction()
 
-nbajam_uwp_app(NBAJam   nbajam   "NBA JAM"                    "NBAJamRecomp.NBAJam"   "#1a0a3c")
-nbajam_uwp_app(NBAJamTE nbajamte "NBA JAM Tournament Edition" "NBAJamRecomp.NBAJamTE" "#3c0a0a")
+nbajam_uwp_app(NBAJam   nbajam   "NBA JAM"                    "NBAJamRecomp.NBAJam"   "#1a0a3c" "255ff711-849b-44e5-977d-11933d75c4ec")
+nbajam_uwp_app(NBAJamTE nbajamte "NBA JAM Tournament Edition" "NBAJamRecomp.NBAJamTE" "#3c0a0a" "ab12e2cd-86e0-43ca-887c-56445b0943b5")
