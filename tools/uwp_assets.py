@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""uwp_assets.py - draw the tile / splash images of the Xbox (UWP) apps with the program's
-own 8x8 font (src/app/font.h), so no artwork from the games is used.
+"""uwp_assets.py - make the tile / splash images of the Xbox (UWP) apps.
+If platform/uwp/art/<game>.png exists (square artwork on a black background), it is scaled
+into every image; otherwise the images are drawn with the program's own 8x8 font (src/app/font.h).
     python3 tools/uwp_assets.py      -> platform/uwp/assets/<game>/*.png   (needs Pillow)"""
 import os, re
 from PIL import Image
@@ -59,9 +60,20 @@ def draw(size, l1, l2, tiny, top, bot, acc):
         y += 8 * sc + 8 * s1 // 2
     return img
 
+def from_art(art, size):
+    # the square artwork, as large as fits, centred on black
+    w, h = size
+    side = min(w, h)
+    img = Image.new('RGBA', size, (0, 0, 0, 255))
+    img.paste(art.resize((side, side), Image.LANCZOS), ((w - side) // 2, (h - side) // 2))
+    return img
+
 for gid, (l1, l2, tiny, top, bot, acc) in GAMES.items():
     out = os.path.join(ROOT, 'platform/uwp/assets', gid)
     os.makedirs(out, exist_ok=True)
+    art_path = os.path.join(ROOT, 'platform/uwp/art', gid + '.png')
+    art = Image.open(art_path).convert('RGBA') if os.path.exists(art_path) else None
     for name, size in SIZES.items():
-        draw(size, l1, l2, tiny, top, bot, acc).save(os.path.join(out, name), optimize=True)
-    print(out)
+        img = from_art(art, size) if art else draw(size, l1, l2, tiny, top, bot, acc)
+        img.save(os.path.join(out, name), optimize=True)
+    print(out, '(artwork)' if art else '(font)')

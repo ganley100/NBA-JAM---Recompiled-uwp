@@ -87,4 +87,4 @@ function(nbajam_uwp_app TGT GAME_ID DISPLAY PKG_NAME BGCOLOR PHONE_ID)
 endfunction()
 
 nbajam_uwp_app(NBAJam   nbajam   "NBA JAM"                    "NBAJamRecomp.NBAJam"   "#1a0a3c" "255ff711-849b-44e5-977d-11933d75c4ec")
-nbajam_uwp_app(NBAJamTE nbajamte "NBA JAM Tournament Edition" "NBAJamRecomp.NBAJamTE" "#3c0a0a" "ab12e2cd-86e0-43ca-887c-56445b0943b5")
+nbajam_uwp_app(NBAJamTE nbajamte "NBA JAM Tournament Edition" "NBAJamRecomp.NBAJamTE" "#000000" "ab12e2cd-86e0-43ca-887c-56445b0943b5")
