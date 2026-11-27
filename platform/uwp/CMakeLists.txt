@@ -7,6 +7,9 @@
 # See platform/uwp/README.md (and .github/workflows/xbox-uwp.yml, which also makes the
 # signed .appx packages).
 cmake_minimum_required(VERSION 3.21)
+# oldest Windows / Xbox OS the packages install on (otherwise VS writes the SDK version into the
+# manifest's TargetDeviceFamily MinVersion). 17763 = 1809; the *FromApp file functions need 16299.
+set(CMAKE_VS_WINDOWS_TARGET_PLATFORM_MIN_VERSION "10.0.17763.0" CACHE STRING "")
 project(NBAJamRecompUWP CXX C)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "WindowsStore")
